@@ -168,7 +168,7 @@ best effort.
 
 ## Язык
 
-Язык меняется на лету, без перезапуска, через тот же приём, что описан
+Переключение языка в интерфейсе устроено через тот же приём, что описан
 в документации Compose Multiplatform для resource environment:
 `expect object LocalAppLocale` с `current` и `provides`, а общий
 `AppLocale(locale) { ... }` оборачивает UI в `CompositionLocalProvider`
@@ -177,12 +177,17 @@ actual при этом меняет свой источник локали:
 
 * Android — `Locale.setDefault` плюс `resources.updateConfiguration`
   и подменённый `LocalConfiguration`, иначе Resources отдают старые строки;
-* JVM — `Locale.setDefault`;
-* iOS — `AppleLanguages` в `NSUserDefaults`;
-* js — `window.__customLocale` через `window.asDynamic()` и событие
-  `languagechange`;
-* wasmJs — то же самое внешней функцией `@JsFun`, потому что `js()`
-  и `asDynamic()` в wasm нет.
+* JVM (desktop) — `Locale.setDefault`;
+* js и wasmJs — `window.__customLocale`: на js через `window.asDynamic()`,
+  на wasmJs внешней функцией `@JsFun`, плюс событие `languagechange`;
+* iOS — `AppleLanguages` в `NSUserDefaults`. Это документированный
+  обходной путь, но в вехе iOS только компилируется: вживую смена языка
+  там не проверялась, и стандартное поведение `AppleLanguages` может
+  требовать перезапуска приложения.
+
+Целевой рантайм вехи — desktop, Android и web: desktop запускался вживую,
+Android и web собираются из тех же общих экранов и view model. iOS —
+бонус сборки, не проверенный запуск.
 
 В `webApp/src/webMain/resources/index.html` до `webApp.js` стоит скрипт,
 который переопределяет `navigator.languages`: Compose resources на web
