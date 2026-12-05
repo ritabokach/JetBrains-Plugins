@@ -21,9 +21,9 @@ import ru.bokach.plugins.domain.CatalogRepository
 import ru.bokach.plugins.resources.Res
 import ru.bokach.plugins.resources.action_toggle_theme
 import ru.bokach.plugins.resources.ic_theme
+import ru.bokach.plugins.ui.AppContent
 import ru.bokach.plugins.ui.AppTheme
 import ru.bokach.plugins.ui.components.AppScaffold
-import ru.bokach.plugins.ui.navigation.AppNavDisplay
 import ru.bokach.plugins.ui.navigation.Navigator
 
 @Composable
@@ -53,7 +53,7 @@ fun App() {
                 }
             },
         ) { modifier ->
-            AppNavDisplay(
+            AppContent(
                 navigator = navigator,
                 repository = repository,
                 modifier = modifier,
