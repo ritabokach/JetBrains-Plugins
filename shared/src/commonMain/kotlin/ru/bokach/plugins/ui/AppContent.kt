@@ -73,8 +73,18 @@ private fun TwoPane(navigator: Navigator, repository: CatalogRepository) {
             val backStack by navigator.backStack.collectAsStateWithLifecycle()
             when (val top = backStack.lastOrNull()) {
                 null, is Screen.Catalog -> EmptyDetailPane()
-                is Screen.PluginDetail -> PluginDetailDestination(top.pluginId, navigator, repository)
-                is Screen.VendorPage -> VendorDestination(top.vendorSlug, navigator, repository)
+                is Screen.PluginDetail -> PluginDetailDestination(
+                    pluginId = top.pluginId,
+                    navigator = navigator,
+                    repository = repository,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                is Screen.VendorPage -> VendorDestination(
+                    vendorSlug = top.vendorSlug,
+                    navigator = navigator,
+                    repository = repository,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }
