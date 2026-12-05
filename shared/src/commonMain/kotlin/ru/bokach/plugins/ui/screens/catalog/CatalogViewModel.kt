@@ -48,6 +48,15 @@ class CatalogViewModel(
     /** The only request in flight. A new query cancels it, whatever it was loading. */
     private var loadJob: Job? = null
 
+    /**
+     * Identifies the request that owns the current query. Cache-first loading
+     * has sections that cancellation cannot interrupt (a finished file read, a
+     * computation on another dispatcher), so a cancelled job checks this
+     * number before writing state. First-page loads and refreshes bump it; a
+     * next-page load remembers it and is discarded once a newer query exists.
+     */
+    private var loadGeneration = 0
+
     init {
         // Typing is debounced so that every keystroke is not a request; clearing
         // the field brings the full list back at once.
@@ -84,6 +93,7 @@ class CatalogViewModel(
      */
     private fun loadFirstPage(query: String) {
         loadJob?.cancel()
+        val generation = ++loadGeneration
         activeQuery = query
         fetchedCount = 0
         _state.update {
@@ -98,9 +108,11 @@ class CatalogViewModel(
         }
         loadJob = viewModelScope.launch {
             val cached = suspendRunCatching { repository.cachedPlugins(query, 0) }.getOrNull()
+            if (generation != loadGeneration) return@launch
             val hasCache = cached != null
             if (cached != null) {
                 val cards = withContext(computationDispatcher) { cached.items.toCards() }
+                if (generation != loadGeneration) return@launch
                 fetchedCount = cached.items.size
                 _state.update {
                     it.copy(
@@ -111,35 +123,39 @@ class CatalogViewModel(
                     )
                 }
             }
-            suspendRunCatching { fetchPage(query, offset = 0, loaded = emptyList()) }
-                .onSuccess { page ->
-                    fetchedCount = page.fetchedCount
-                    _state.update {
-                        it.copy(
-                            items = page.items,
-                            status = LoadStatus.Idle,
-                            appendStatus = LoadStatus.Idle,
-                            endReached = page.endReached,
-                            isOffline = false,
-                            isRefreshing = false,
-                        )
+
+            val fetched = suspendRunCatching { fetchPage(query, offset = 0, loaded = emptyList()) }
+            if (generation != loadGeneration) return@launch
+            val page = fetched.getOrNull()
+            if (page != null) {
+                fetchedCount = page.fetchedCount
+                _state.update {
+                    it.copy(
+                        items = page.items,
+                        status = LoadStatus.Idle,
+                        appendStatus = LoadStatus.Idle,
+                        endReached = page.endReached,
+                        isOffline = false,
+                        isRefreshing = false,
+                    )
+                }
+            } else {
+                _state.update { state ->
+                    if (hasCache) {
+                        state.copy(status = LoadStatus.Idle, isOffline = true, isRefreshing = false)
+                    } else {
+                        state.copy(status = LoadStatus.Error, isOffline = false, isRefreshing = false)
                     }
                 }
-                .onFailure {
-                    _state.update { state ->
-                        if (hasCache) {
-                            state.copy(status = LoadStatus.Idle, isOffline = true, isRefreshing = false)
-                        } else {
-                            state.copy(status = LoadStatus.Error, isOffline = false, isRefreshing = false)
-                        }
-                    }
-                }
+            }
         }
     }
 
     /** Retry keeps whatever is already on screen; it never blanks a cached list. */
     private fun refreshFirstPage() {
         loadJob?.cancel()
+        val generation = ++loadGeneration
+        val query = activeQuery
         val hasContent = _state.value.items.isNotEmpty()
         _state.update {
             it.copy(
@@ -149,71 +165,77 @@ class CatalogViewModel(
             )
         }
         loadJob = viewModelScope.launch {
-            suspendRunCatching { fetchPage(activeQuery, offset = 0, loaded = emptyList()) }
-                .onSuccess { page ->
-                    fetchedCount = page.fetchedCount
-                    _state.update {
-                        it.copy(
-                            items = page.items,
-                            status = LoadStatus.Idle,
-                            appendStatus = LoadStatus.Idle,
-                            endReached = page.endReached,
-                            isOffline = false,
-                            isRefreshing = false,
-                        )
+            val fetched = suspendRunCatching { fetchPage(query, offset = 0, loaded = emptyList()) }
+            if (generation != loadGeneration) return@launch
+            val page = fetched.getOrNull()
+            if (page != null) {
+                fetchedCount = page.fetchedCount
+                _state.update {
+                    it.copy(
+                        items = page.items,
+                        status = LoadStatus.Idle,
+                        appendStatus = LoadStatus.Idle,
+                        endReached = page.endReached,
+                        isOffline = false,
+                        isRefreshing = false,
+                    )
+                }
+            } else {
+                _state.update { state ->
+                    if (state.items.isEmpty()) {
+                        state.copy(status = LoadStatus.Error, isOffline = false, isRefreshing = false)
+                    } else {
+                        state.copy(status = LoadStatus.Idle, isOffline = true, isRefreshing = false)
                     }
                 }
-                .onFailure {
-                    _state.update { state ->
-                        if (state.items.isEmpty()) {
-                            state.copy(status = LoadStatus.Error, isOffline = false, isRefreshing = false)
-                        } else {
-                            state.copy(status = LoadStatus.Idle, isOffline = true, isRefreshing = false)
-                        }
-                    }
-                }
+            }
         }
     }
 
     private fun loadNextPage() {
         val current = _state.value
         if (loadJob?.isActive == true || current.status != LoadStatus.Idle || current.endReached) return
+        val generation = loadGeneration
         val query = activeQuery
         val offset = fetchedCount
         _state.update { it.copy(appendStatus = LoadStatus.Loading) }
         loadJob = viewModelScope.launch {
-            suspendRunCatching { fetchPage(query, offset = offset, loaded = current.items) }
-                .onSuccess { page ->
-                    fetchedCount = page.fetchedCount
-                    _state.update {
-                        it.copy(
-                            items = page.items,
-                            appendStatus = LoadStatus.Idle,
-                            endReached = page.endReached,
-                            isOffline = false,
-                        )
-                    }
+            val fetched = suspendRunCatching { fetchPage(query, offset = offset, loaded = current.items) }
+            if (generation != loadGeneration) return@launch
+            val page = fetched.getOrNull()
+            if (page != null) {
+                fetchedCount = page.fetchedCount
+                _state.update {
+                    it.copy(
+                        items = page.items,
+                        appendStatus = LoadStatus.Idle,
+                        endReached = page.endReached,
+                        isOffline = false,
+                    )
                 }
-                .onFailure {
-                    // The next page may already be in the cache from an earlier run.
-                    val cached = suspendRunCatching { repository.cachedPlugins(query, offset) }.getOrNull()
-                    if (cached != null && cached.items.isNotEmpty()) {
-                        val merged = withContext(computationDispatcher) {
-                            (current.items + cached.items.toCards()).distinctBy { it.id }
-                        }
-                        fetchedCount = offset + cached.items.size
-                        _state.update {
-                            it.copy(
-                                items = merged,
-                                appendStatus = LoadStatus.Idle,
-                                endReached = fetchedCount >= cached.total,
-                                isOffline = true,
-                            )
-                        }
-                    } else {
-                        _state.update { it.copy(appendStatus = LoadStatus.Error) }
-                    }
+                return@launch
+            }
+
+            // The next page may already be in the cache from an earlier run.
+            val cached = suspendRunCatching { repository.cachedPlugins(query, offset) }.getOrNull()
+            if (generation != loadGeneration) return@launch
+            if (cached != null && cached.items.isNotEmpty()) {
+                val merged = withContext(computationDispatcher) {
+                    (current.items + cached.items.toCards()).distinctBy { it.id }
                 }
+                if (generation != loadGeneration) return@launch
+                fetchedCount = offset + cached.items.size
+                _state.update {
+                    it.copy(
+                        items = merged,
+                        appendStatus = LoadStatus.Idle,
+                        endReached = fetchedCount >= cached.total,
+                        isOffline = true,
+                    )
+                }
+            } else {
+                _state.update { it.copy(appendStatus = LoadStatus.Error) }
+            }
         }
     }
 
