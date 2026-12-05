@@ -2,6 +2,8 @@ package ru.bokach.plugins.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import ru.bokach.plugins.resources.card_no_rating
 import ru.bokach.plugins.resources.card_rating
 import ru.bokach.plugins.ui.model.PluginCardUi
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PluginCard(plugin: PluginCardUi, modifier: Modifier = Modifier) {
     CardSurface(modifier) {
@@ -40,9 +43,12 @@ fun PluginCard(plugin: PluginCardUi, modifier: Modifier = Modifier) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Row(
+                // FlowRow, not Row: at the narrow pane width the rating must
+                // wrap to the next line as a whole, not break "2.12" apart.
+                FlowRow(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = stringResource(Res.string.card_downloads, plugin.downloads),
