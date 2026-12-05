@@ -79,6 +79,8 @@ kotlin {
         }
         webMain.dependencies {
             implementation(libs.ktor.clientJs)
+            // localStorage for both web targets; kotlin-browser 0.5.0 ships for js and wasmJs.
+            implementation(libs.kotlinx.browser)
         }
         iosMain.dependencies {
             implementation(libs.ktor.clientDarwin)
@@ -91,6 +93,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.compose.uiBackhandler)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
@@ -100,9 +103,6 @@ kotlin {
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.kotlinx.serializationJson)
             implementation(libs.ktor.clientCore)
-        }
-        jsMain.dependencies {
-            implementation(libs.wrappers.browser)
         }
     }
 }
