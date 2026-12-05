@@ -200,9 +200,9 @@ actual при этом меняет свой источник локали:
   там не проверялась, и стандартное поведение `AppleLanguages` может
   требовать перезапуска приложения.
 
-Целевой рантайм вехи — desktop, Android и web: desktop запускался вживую,
-Android и web собираются из тех же общих экранов и view model. iOS —
-бонус сборки, не проверенный запуск.
+Целевой рантайм вехи — desktop, Android и web, и все три запускались
+вживую: desktop — окно приложения, Android — эмулятор Pixel 9, web — wasm
+в браузере. iOS — только сборка, запуск не проверялся.
 
 В `webApp/src/webMain/resources/index.html` до `webApp.js` стоит скрипт,
 который переопределяет `navigator.languages`: Compose resources на web
