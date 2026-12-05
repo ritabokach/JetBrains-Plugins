@@ -13,8 +13,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import ru.bokach.plugins.data.CatalogRepositoryImpl
+import ru.bokach.plugins.data.cache.CatalogCache
 import ru.bokach.plugins.data.remote.MarketplaceApi
 import ru.bokach.plugins.data.remote.createHttpClient
+import ru.bokach.plugins.data.storage.rememberKeyValueStore
 import ru.bokach.plugins.domain.CatalogRepository
 import ru.bokach.plugins.resources.Res
 import ru.bokach.plugins.resources.action_toggle_theme
@@ -27,12 +29,13 @@ import ru.bokach.plugins.ui.navigation.Navigator
 @Composable
 fun App() {
     var darkTheme by remember { mutableStateOf(false) }
+    val store = rememberKeyValueStore()
 
     AppTheme(darkTheme) {
         val httpClient = remember { createHttpClient() }
         DisposableEffect(httpClient) { onDispose { httpClient.close() } }
-        val repository: CatalogRepository = remember(httpClient) {
-            CatalogRepositoryImpl(MarketplaceApi(httpClient))
+        val repository: CatalogRepository = remember(httpClient, store) {
+            CatalogRepositoryImpl(MarketplaceApi(httpClient), CatalogCache(store))
         }
         val navigator = remember { Navigator() }
 

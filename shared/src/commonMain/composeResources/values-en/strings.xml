@@ -2,6 +2,9 @@
     <string name="app_title">JetBrains Plugins</string>
     <string name="action_back">Back</string>
     <string name="action_toggle_theme">Toggle theme</string>
+    <string name="action_toggle_language">Change language</string>
+    <string name="language_short_ru">RU</string>
+    <string name="language_short_en">EN</string>
 
     <string name="card_downloads">%1$s downloads</string>
     <string name="card_rating">★ %1$s</string>
@@ -34,6 +37,9 @@
     <string name="vendor_country">Country</string>
     <string name="vendor_site">Website</string>
     <string name="vendor_plugins">Plugins by this vendor: %1$s</string>
+
+    <string name="offline_cached">Offline — showing saved data</string>
+    <string name="detail_pane_empty">Pick a plugin from the list</string>
 
     <string name="error_load">Couldn\'t load the data. Check your internet connection.</string>
     <string name="action_retry">Retry</string>

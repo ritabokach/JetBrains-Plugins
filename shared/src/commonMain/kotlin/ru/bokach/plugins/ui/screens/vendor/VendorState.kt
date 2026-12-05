@@ -7,10 +7,14 @@ sealed interface VendorState {
     data object Loading : VendorState
     data object Error : VendorState
 
-    /** [plugins] is the first page; [totalPlugins] is how many the vendor has in all. */
+    /**
+     * [plugins] is the first page; [totalPlugins] is how many the vendor has in
+     * all. [isOffline] means vendor and plugins came from the cache.
+     */
     data class Content(
         val vendor: VendorUi,
         val plugins: List<PluginCardUi>,
         val totalPlugins: Int,
+        val isOffline: Boolean = false,
     ) : VendorState
 }

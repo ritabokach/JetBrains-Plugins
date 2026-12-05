@@ -24,6 +24,7 @@ import ru.bokach.plugins.resources.vendor_verified
 import ru.bokach.plugins.ui.components.ErrorMessage
 import ru.bokach.plugins.ui.components.FactRow
 import ru.bokach.plugins.ui.components.LoadingIndicator
+import ru.bokach.plugins.ui.components.OfflineNotice
 import ru.bokach.plugins.ui.components.PluginCard
 import ru.bokach.plugins.ui.model.VendorUi
 
@@ -55,6 +56,14 @@ private fun VendorContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") { VendorHeader(state.vendor) }
+        if (state.isOffline) {
+            item(key = "offline") {
+                OfflineNotice(
+                    onRetry = { onIntent(VendorIntent.Retry) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
         item(key = "plugins-title") {
             Text(
                 text = stringResource(Res.string.vendor_plugins, state.totalPlugins),

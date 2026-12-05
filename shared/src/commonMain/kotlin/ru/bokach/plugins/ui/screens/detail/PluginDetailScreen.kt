@@ -38,6 +38,7 @@ import ru.bokach.plugins.ui.components.CardSurface
 import ru.bokach.plugins.ui.components.ErrorMessage
 import ru.bokach.plugins.ui.components.FactRow
 import ru.bokach.plugins.ui.components.LoadingIndicator
+import ru.bokach.plugins.ui.components.OfflineNotice
 import ru.bokach.plugins.ui.components.PluginAvatar
 import ru.bokach.plugins.ui.components.PricingChip
 import ru.bokach.plugins.ui.components.Section
@@ -57,13 +58,15 @@ fun PluginDetailScreen(
             onRetry = { onIntent(PluginDetailIntent.Retry) },
             modifier = modifier.fillMaxSize(),
         )
-        is PluginDetailState.Content -> PluginDetailContent(state.plugin, onIntent, modifier)
+        is PluginDetailState.Content ->
+            PluginDetailContent(state.plugin, state.isOffline, onIntent, modifier)
     }
 }
 
 @Composable
 private fun PluginDetailContent(
     plugin: PluginDetailUi,
+    isOffline: Boolean,
     onIntent: (PluginDetailIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,6 +74,12 @@ private fun PluginDetailContent(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        if (isOffline) {
+            OfflineNotice(
+                onRetry = { onIntent(PluginDetailIntent.Retry) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             PluginAvatar(plugin.name, size = 56)
             Spacer(Modifier.width(16.dp))

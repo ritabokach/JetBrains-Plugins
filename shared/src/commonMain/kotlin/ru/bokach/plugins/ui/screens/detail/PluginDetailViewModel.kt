@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import ru.bokach.plugins.Screen
 import ru.bokach.plugins.domain.CatalogRepository
+import ru.bokach.plugins.ui.model.PluginDetailUi
 import ru.bokach.plugins.ui.model.toDetail
 import ru.bokach.plugins.ui.navigation.Navigator
 import ru.bokach.plugins.utils.suspendRunCatching
@@ -39,15 +40,35 @@ class PluginDetailViewModel(
         }
     }
 
+    /**
+     * A cached copy is shown at once, then refreshed. On failure the cached
+     * copy stays and is marked offline; with no cache at all the screen shows
+     * the error state.
+     */
     private fun load() {
         loadJob?.cancel()
-        _state.value = PluginDetailState.Loading
+        val visible = _state.value as? PluginDetailState.Content
         loadJob = viewModelScope.launch {
-            _state.value = suspendRunCatching { repository.getPlugin(pluginId).toDetail() }
-                .fold(
-                    onSuccess = { PluginDetailState.Content(it) },
-                    onFailure = { PluginDetailState.Error },
-                )
+            val cached = if (visible == null) {
+                suspendRunCatching { repository.cachedPlugin(pluginId) }.getOrNull()
+            } else {
+                null
+            }
+            if (cached != null) {
+                _state.value = PluginDetailState.Content(cached.toDetail())
+            } else if (visible == null) {
+                _state.value = PluginDetailState.Loading
+            }
+            suspendRunCatching { repository.getPlugin(pluginId).toDetail() }
+                .onSuccess { _state.value = PluginDetailState.Content(it) }
+                .onFailure {
+                    val fallback: PluginDetailUi? = cached?.toDetail() ?: visible?.plugin
+                    _state.value = if (fallback != null) {
+                        PluginDetailState.Content(fallback, isOffline = true)
+                    } else {
+                        PluginDetailState.Error
+                    }
+                }
         }
     }
 }

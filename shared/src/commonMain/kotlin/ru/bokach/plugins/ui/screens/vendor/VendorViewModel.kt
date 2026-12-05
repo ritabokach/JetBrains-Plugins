@@ -37,12 +37,22 @@ class VendorViewModel(
         }
     }
 
-    /** The plugin search filters by the public name, which only the vendor request knows. */
+    /**
+     * Vendor and its plugins are cached together: the plugin search needs the
+     * public name, which only the vendor record carries. Cache is shown first,
+     * the network refreshes it, a failure leaves the cache marked offline.
+     */
     private fun load() {
         loadJob?.cancel()
-        _state.value = VendorState.Loading
+        val visible = _state.value as? VendorState.Content
         loadJob = viewModelScope.launch {
-            _state.value = suspendRunCatching {
+            val cachedContent = if (visible == null) cachedContent() else null
+            if (cachedContent != null) {
+                _state.value = cachedContent
+            } else if (visible == null) {
+                _state.value = VendorState.Loading
+            }
+            suspendRunCatching {
                 val vendor = repository.getVendor(vendorSlug)
                 val plugins = repository.getPluginsByVendor(vendor.name)
                 VendorState.Content(
@@ -50,7 +60,25 @@ class VendorViewModel(
                     plugins = plugins.items.toCards(),
                     totalPlugins = plugins.total,
                 )
-            }.getOrElse { VendorState.Error }
+            }.fold(
+                onSuccess = { _state.value = it },
+                onFailure = {
+                    val fallback = cachedContent ?: visible
+                    _state.value = fallback?.copy(isOffline = true) ?: VendorState.Error
+                },
+            )
         }
+    }
+
+    private suspend fun cachedContent(): VendorState.Content? {
+        val vendor = suspendRunCatching { repository.cachedVendor(vendorSlug) }.getOrNull() ?: return null
+        val plugins = suspendRunCatching {
+            repository.cachedPluginsByVendor(vendor.name, 0)
+        }.getOrNull() ?: return null
+        return VendorState.Content(
+            vendor = vendor.toUi(),
+            plugins = plugins.items.toCards(),
+            totalPlugins = plugins.total,
+        )
     }
 }
