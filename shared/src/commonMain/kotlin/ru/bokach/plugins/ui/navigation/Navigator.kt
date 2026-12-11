@@ -10,8 +10,19 @@ class Navigator {
     private val _backStack = MutableStateFlow<List<Screen>>(listOf(Screen.Catalog))
     val backStack = _backStack.asStateFlow()
 
+    /**
+     * Opening one plugin from another replaces the top detail instead of
+     * stacking details on top of each other: back from a plugin goes to the
+     * list it was opened from.
+     */
     fun open(screen: Screen) {
-        _backStack.update { it + screen }
+        _backStack.update { stack ->
+            if (screen is Screen.PluginDetail && stack.lastOrNull() is Screen.PluginDetail) {
+                stack.dropLast(1) + screen
+            } else {
+                stack + screen
+            }
+        }
     }
 
     fun back() {

@@ -11,17 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import ru.bokach.plugins.Screen
 import ru.bokach.plugins.domain.CatalogRepository
-import ru.bokach.plugins.ui.screens.catalog.CatalogScreen
-import ru.bokach.plugins.ui.screens.catalog.CatalogViewModel
-import ru.bokach.plugins.ui.screens.detail.PluginDetailScreen
-import ru.bokach.plugins.ui.screens.detail.PluginDetailViewModel
-import ru.bokach.plugins.ui.screens.vendor.VendorScreen
-import ru.bokach.plugins.ui.screens.vendor.VendorViewModel
 
 private const val TRANSITION_MS = 300
 
@@ -41,27 +34,15 @@ fun AppNavDisplay(
         predictivePopTransitionSpec = { slide(SlideDirection.End) },
         entryProvider = entryProvider {
             entry<Screen.Catalog> {
-                val viewModel: CatalogViewModel = viewModel {
-                    CatalogViewModel(navigator, repository)
-                }
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                CatalogScreen(state = state, onIntent = viewModel::onIntent)
+                CatalogDestination(navigator, repository)
             }
 
             entry<Screen.PluginDetail> { key ->
-                val viewModel: PluginDetailViewModel = viewModel(key = "plugin-${key.pluginId}") {
-                    PluginDetailViewModel(key.pluginId, navigator, repository)
-                }
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                PluginDetailScreen(state = state, onIntent = viewModel::onIntent)
+                PluginDetailDestination(key.pluginId, navigator, repository)
             }
 
             entry<Screen.VendorPage> { key ->
-                val viewModel: VendorViewModel = viewModel(key = "vendor-${key.vendorSlug}") {
-                    VendorViewModel(key.vendorSlug, navigator, repository)
-                }
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                VendorScreen(state = state, onIntent = viewModel::onIntent)
+                VendorDestination(key.vendorSlug, navigator, repository)
             }
         },
     )

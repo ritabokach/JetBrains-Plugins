@@ -4,12 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import ru.bokach.plugins.resources.search_empty
 import ru.bokach.plugins.resources.search_hint
 import ru.bokach.plugins.ui.components.ErrorMessage
 import ru.bokach.plugins.ui.components.LoadingIndicator
+import ru.bokach.plugins.ui.components.OfflineNotice
 import ru.bokach.plugins.ui.components.PluginCard
 import ru.bokach.plugins.ui.model.LoadStatus
 
@@ -72,6 +75,20 @@ fun CatalogScreen(
                 onQueryChange = { onIntent(CatalogIntent.QueryChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (state.isRefreshing) {
+            // Cached items stay visible; the bar only says a refresh is running.
+            item(key = "refreshing") {
+                LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+            }
+        }
+        if (state.isOffline) {
+            item(key = "offline") {
+                OfflineNotice(
+                    onRetry = { onIntent(CatalogIntent.Retry) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         when (state.status) {
             LoadStatus.Loading -> item(key = "loading") {

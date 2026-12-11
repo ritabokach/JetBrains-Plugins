@@ -2,6 +2,9 @@
     <string name="app_title">Плагины JetBrains</string>
     <string name="action_back">Назад</string>
     <string name="action_toggle_theme">Переключить тему</string>
+    <string name="action_toggle_language">Сменить язык</string>
+    <string name="language_short_ru">RU</string>
+    <string name="language_short_en">EN</string>
 
     <string name="card_downloads">%1$s загрузок</string>
     <string name="card_rating">★ %1$s</string>
@@ -34,6 +37,9 @@
     <string name="vendor_country">Страна</string>
     <string name="vendor_site">Сайт</string>
     <string name="vendor_plugins">Плагины вендора: %1$s</string>
+
+    <string name="offline_cached">Нет сети — показаны сохранённые данные</string>
+    <string name="detail_pane_empty">Выберите плагин в списке</string>
 
     <string name="error_load">Не удалось загрузить данные. Проверьте подключение к интернету.</string>
     <string name="action_retry">Повторить</string>
